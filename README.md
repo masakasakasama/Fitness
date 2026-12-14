@@ -2,7 +2,12 @@
 
 現在のAndroid同梱UIはv0.5.4。既定ブランチは`claude/gym-tracking-app-SVUkz`。
 Android APKのビルドは`.github/workflows/android-apk.yml`、実行結果の`REPS-v0.5.4-apk` artifactから取得する。
-GitHub Pagesの現行workflowは`migrate.html`だけを配信する移行ヘルパーであり、REPS本体のWeb公開とは区別する。
+## GitHub Pages版
+- アプリ: [REPS Web](https://masakasakasama.github.io/Fitness/reps/)
+- 既存の `/Fitness/` は旧Chrome/PWAからの移行ヘルパーのまま。Webアプリには `/Fitness/reps/` を使う。
+- 同じブラウザの同一オリジンにある旧PWAの記録を、保存キーを変えずに使う。Android版の端末内記録とは別で、自動移行はしない。
+- 新規起動時はブラウザ内保存のみ。Web版で新たにGitHub同期を設定しない限り、トークンやリポジトリの記録は読み込まない。公開リポジトリへの同期は記録が公開されるため注意。
+- 配信用ファイルは `node scripts/stage-reps-web.mjs` で `_site/` に生成。公開物は移行ページとWeb用静的ファイルの許可リストだけ。Android版の同梱データは含めない。
 
 以下は元のWebアプリの利用方法。最新Androidの実機動作は個別に検証する。
 

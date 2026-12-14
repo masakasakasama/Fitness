@@ -1,46 +1,66 @@
-name: Deploy REPS Migration Helper
+name: Build and Deploy REPS Pages
 
 on:
+  pull_request:
+    branches:
+      - "claude/gym-tracking-app-SVUkz"
+    paths:
+      - "web/index.html"
+      - "web/sw.js"
+      - "scripts/stage-reps-web.mjs"
+      - "scripts/stage-reps-web.test.mjs"
+      - "migrate.html"
+      - "manifest.webmanifest"
+      - "*-v*.js"
+      - ".github/workflows/pages-migration.yml"
   push:
     branches:
       - "claude/gym-tracking-app-SVUkz"
     paths:
+      - "web/index.html"
+      - "web/sw.js"
+      - "scripts/stage-reps-web.mjs"
+      - "scripts/stage-reps-web.test.mjs"
       - "migrate.html"
+      - "manifest.webmanifest"
+      - "*-v*.js"
       - ".github/workflows/pages-migration.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages-migration"
-  cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Prepare migration-only site
-        run: |
-          mkdir -p _site
-          cp migrate.html _site/index.html
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test scripts/stage-reps-web.test.mjs
+      - run: node scripts/stage-reps-web.mjs
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref_name == 'claude/gym-tracking-app-SVUkz'
         with:
           path: _site
 
-      - name: Deploy migration helper
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref_name == 'claude/gym-tracking-app-SVUkz'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-migration
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
         id: deployment
-        uses: actions/deploy-pages@v4
